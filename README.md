@@ -52,7 +52,7 @@ Then open http://localhost:8000. Everything is served from this folder, so the d
 
 transformers.js 4.3.2 skips its local file check when `env.localModelPath` is a full URL, so `app.js` sets it to the relative path `models/`.
 
-`vendor/transformers.min.js` differs from the published file in one place: a gist link was removed from a Whisper error message, because GitHub push protection flags its id as an API key.
+GitHub push protection flags a string in `vendor/transformers.min.js` as a Mistral AI API key. It is a false positive in the published library and was marked as one.
 
 ## Sources
 
