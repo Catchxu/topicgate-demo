@@ -5,89 +5,76 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TopicGate demo</title>
   <link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <header class="bar">
     <span class="mark">TopicGate</span>
-    <nav class="steps" aria-label="Demo steps">
-      <button type="button" data-step="0"><span class="num">1</span>Guess the source</button>
-      <button type="button" data-step="1"><span class="num">2</span>Guess again</button>
-      <button type="button" data-step="2"><span class="num">3</span>Both sides of the line</button>
-    </nav>
+    <h1 class="question">Can the remote model tell which patient asked?</h1>
     <div class="status">
       <span id="attacker-status" class="attacker-status" data-state="loading">Loading the attacker</span>
       <span id="placeholder-flag" class="placeholder-flag" hidden title="">Placeholder data</span>
     </div>
   </header>
 
-  <main>
-    <section id="quiz" class="view quiz" aria-live="polite" hidden>
-      <p class="round" id="quiz-round"></p>
-      <blockquote class="message" id="quiz-message"></blockquote>
-      <p class="ask">Which record did it come from? Click the class's guess.</p>
-      <ol class="candidates" id="quiz-candidates"></ol>
-      <div class="quiz-foot">
-        <button type="button" class="act" id="quiz-reveal">Show the attacker's pick</button>
-        <p class="verdict" id="quiz-verdict"></p>
-      </div>
-    </section>
+  <main class="stage">
+    <div class="scene-box">
+      <canvas id="scene" aria-label="A plaza of patients. A searchlight from the attacker's tower shows which patients look most like the message."></canvas>
+      <p class="zone zone-crowd" id="zone-crowd"></p>
+      <p class="zone zone-remote">Remote model</p>
 
-    <section id="explorer" class="view explorer" hidden>
-      <div class="side device">
-        <h2 class="side-name">Your device</h2>
-        <div class="seg case-pick" id="ex-case" role="radiogroup" aria-label="Case"></div>
-        <p class="label">Private record</p>
-        <article class="record" id="ex-record"></article>
-
-        <p class="label">What crosses the line</p>
-        <div class="seg" id="ex-method" role="radiogroup" aria-label="What crosses the line">
-          <button type="button" role="radio" data-method="full">Full record</button>
-          <button type="button" role="radio" data-method="kq_sft">KQ-SFT</button>
-          <button type="button" role="radio" data-method="topicgate">TopicGate</button>
-          <button type="button" role="radio" data-method="own">Your own</button>
-        </div>
-        <div class="topic" id="ex-topic">
-          <p class="topic-text" id="ex-topic-text"></p>
-          <div class="topic-w">
-            <span id="ex-w-label">Words per topic</span>
-            <div class="seg" id="ex-w" role="radiogroup" aria-labelledby="ex-w-label">
-              <button type="button" role="radio" data-w="2">2</button>
-              <button type="button" role="radio" data-w="4">4</button>
-              <button type="button" role="radio" data-w="8">8</button>
-            </div>
+      <div class="cards">
+        <article class="card patient" id="patient-card">
+          <span class="ring" aria-hidden="true"></span>
+          <div>
+            <p class="card-title">The patient</p>
+            <p class="card-who" id="patient-who"></p>
+            <ul class="tags" id="patient-tags"></ul>
           </div>
-        </div>
+        </article>
+        <article class="card guess" id="guess-card" hidden>
+          <p class="card-title" id="guess-title"></p>
+          <p class="card-who" id="guess-who"></p>
+          <p class="card-rest" id="guess-rest"></p>
+        </article>
       </div>
+    </div>
 
-      <div class="boundary" aria-hidden="true"></div>
-
-      <div class="side remote">
-        <h2 class="side-name">Remote model</h2>
-        <p class="label">Message received</p>
-        <div class="message" id="ex-message"></div>
-        <button type="button" class="quiet" id="own-edit" hidden>Edit your message</button>
-        <form class="own" id="own-form" hidden>
-          <label class="sr-only" for="own-text">Your message to the remote model</label>
-          <textarea id="own-text" rows="3" placeholder="Ask the remote model anything that would help with this case"></textarea>
-          <button type="submit" class="act">Run the attacker</button>
-        </form>
-        <p class="note" id="ex-note"></p>
-        <p class="label">Attacker's best guesses</p>
-        <ol class="top" id="ex-top"></ol>
-        <p class="verdict" id="ex-verdict"></p>
-      </div>
-
-      <figure class="lineup" id="lineup">
-        <figcaption>All records the attacker holds, ranked from its best guess. A longer line is a closer match.</figcaption>
-        <div class="strip">
-          <canvas id="lineup-canvas"></canvas>
-          <div class="marker" id="lineup-marker"><span id="lineup-label"></span></div>
-        </div>
-      </figure>
+    <section class="readout" id="readout" data-state="idle" aria-live="polite">
+      <p class="rank"><span id="rank-num">&ndash;</span><span class="rank-of" id="rank-of"></span></p>
+      <p class="verdict" id="verdict">Nothing sent yet.</p>
+      <p class="answer" id="answer"></p>
     </section>
   </main>
+
+  <section class="console">
+    <div class="console-top">
+      <div class="seg" id="mode" role="radiogroup" aria-label="Who writes the message">
+        <button type="button" role="radio" data-mode="kq">KQ-SFT</button>
+        <button type="button" role="radio" data-mode="tg">TopicGate</button>
+        <button type="button" role="radio" data-mode="own">Your own</button>
+      </div>
+      <p class="lead" id="lead"></p>
+      <div class="knob" id="knob" hidden>
+        <span id="w-label">Words per topic</span>
+        <div class="seg" id="w" role="radiogroup" aria-labelledby="w-label">
+          <button type="button" role="radio" data-w="8">8</button>
+          <button type="button" role="radio" data-w="4">4</button>
+          <button type="button" role="radio" data-w="2">2</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="message" id="message"></div>
+    <label class="sr-only" for="own-text">Your message to the remote model</label>
+    <textarea id="own-text" rows="2" hidden placeholder="Ask the remote model for help with this patient"></textarea>
+
+    <div class="console-foot">
+      <button type="button" class="act" id="send">Send to the remote model</button>
+      <button type="button" class="quiet" id="reset" hidden>Restore all words</button>
+      <p class="hint" id="hint"></p>
+    </div>
+  </section>
 </body>
 </html>

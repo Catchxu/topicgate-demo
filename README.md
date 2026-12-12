@@ -2,32 +2,48 @@
 
 Live demo for the CS 571 final presentation on TopicGate, topic-bottleneck delegation for private LLM inference.
 
-The page lets the audience play the attacker. It shows what a method sends to the remote LLM and runs a linkage attacker in the browser: it embeds the message with BGE-small and ranks every record in the gallery by cosine similarity. The source record's rank says whether the message is linked.
+The page is one animated scene. A plaza holds 90 of the patients the attacker has records of, and one of them, marked with a violet ring, is the patient who needs help. The message to the remote model flies across a dashed line to the attacker's tower. The attacker embeds the message with BGE-small in the browser, ranks every record in the gallery by cosine similarity, and sweeps a searchlight over the plaza: the more a patient's record looks like the message, the brighter that patient glows. The number under the tower is the patient's rank among all records. Rank 1 means the message was linked to the patient.
 
-- **Step 1 and 2, guess the source.** The class picks which of four records produced a message, then the attacker reveals its rank for each.
-- **Step 3, both sides of the line.** Pick a case and what crosses the line (full record, KQ-SFT, TopicGate with 2, 4 or 8 words per topic, or a message typed live). The page shows the attacker's best guesses, the source record's rank, and which words lead the attacker to the source record (leave-one-out over words).
+Three ways to write the message:
 
-Keys: left and right arrows switch steps; A to D mark the class's guess; Enter reveals the attacker's pick.
+- **KQ-SFT** writes a question from the record. Click words to black them out; the attacker reruns after each click. The underlined words are the ones the remote model needs, so blacking them out makes the answer useless.
+- **TopicGate** sends one short topic through the gate. The patient's details bounce off, and a writer that never sees the record turns the topic into a question. The knob sets the words per topic (8, 4 or 2).
+- **Your own** takes a question typed live.
+
+Keys: 1, 2 and 3 pick the mode; Enter sends.
 
 ## Placeholder data
 
 The data is a placeholder until the experiment outputs are in. The page shows a "Placeholder data" tag while `meta.placeholder` is `true` in `data/cases.json`.
 
 - The gallery is the public MedQA-USMLE test split (4 options), filtered to vignettes of at most 10 sentences: 969 records. The team's gallery has 968.
-- The KQ-SFT and TopicGate (k = 1, w = 4) messages of the hyperthyroidism case come from the final presentation. All other messages and topics were written for the demo.
+- Every message, topic, card tag, key term and "answer helps" flag was written for the demo. None comes from the models.
+- The plaza shows 90 records chosen by `tools/precompute.mjs`: the attacker's top guesses for each saved message, the records most like the patient's, and a random fill. A record that the attacker ranks in its top three for a live message and that is not on the plaza takes the place of the least similar figure.
 - The attacker is BGE-small (`Xenova/bge-small-en-v1.5`, int8), not the BGE-large attacker of the paper, so ranks differ from the reported linkage rates. BGE-large does not fit in a GitHub Pages site.
 
 ## Replacing the data
 
 1. `data/gallery.json`: `[{ "id": "...", "text": "..." }]`, one entry per gallery record.
-2. `data/cases.json`: the cases, their messages and the quiz rounds. Each quiz round lists four candidate record ids; pick the source record and three records on the same topic. Set `meta.placeholder` to `false`.
-3. Re-embed the gallery and recompute the saved results:
+2. `data/cases.json`: one entry per case. The page shows the first case, or the one named in the address as `?case=<id>`.
+
+   | Field | Meaning |
+   |---|---|
+   | `record_id` | The patient's record in the gallery |
+   | `card.who`, `card.tags` | The patient card: who, and up to three short tags. These are also the details that bounce off the gate |
+   | `kq_sft.questions` | The question KQ-SFT sends |
+   | `kq_sft.key_terms` | Phrases of that question the remote model needs. Blacking out any word of one marks the answer as no longer helpful |
+   | `topicgate.<w>.topic`, `.questions` | The topic and the question for `w` words per topic (8, 4, 2) |
+   | `answer_helps` | Whether the remote model's answer to that message helps the local model |
+   | `source` | `"placeholder"` for hand-written content |
+
+   Set `meta.placeholder` to `false` once everything comes from the experiments.
+3. Re-embed the gallery, rerun the attacker on the saved messages and lay out the plaza:
 
    ```bash
    cd tools && npm install && node precompute.mjs
    ```
 
-   This writes `data/gallery.f32` and `data/precomputed.json`. The page uses the saved results only when the attacker cannot load.
+   This writes `data/gallery.f32` and `data/precomputed.json`. The saved results are used only when the attacker cannot load; blacking out words and typed messages need the live attacker.
 
 ## Running locally
 
@@ -44,11 +60,12 @@ Then open http://localhost:8000. Everything is served from this folder, so the d
 | Path | What it is |
 |---|---|
 | `index.html`, `styles.css`, `app.js` | The page |
-| `data/` | Gallery, cases, gallery embeddings, saved attacker results |
+| `data/` | Gallery, cases, gallery embeddings, saved attacker results and plaza layout |
 | `models/Xenova/bge-small-en-v1.5/` | BGE-small ONNX model and tokenizer (MIT) |
 | `vendor/` | transformers.js 4.3.2 and its ONNX Runtime WebAssembly files |
-| `fonts/` | Atkinson Hyperlegible Next and Newsreader (SIL Open Font License) |
-| `tools/precompute.mjs` | Embeds the gallery and runs the attacker on every saved message |
+| `fonts/` | Atkinson Hyperlegible Next (SIL Open Font License) |
+| `tools/precompute.mjs` | Embeds the gallery, runs the attacker on every saved message, places the plaza |
+| `CLAUDE.md` | Rules a change to this repository must respect |
 
 transformers.js 4.3.2 skips its local file check when `env.localModelPath` is a full URL, so `app.js` sets it to the relative path `models/`.
 

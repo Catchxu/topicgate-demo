@@ -1,0 +1,47 @@
+# TopicGate demo: project rules
+
+Rules for anyone, person or coding agent, who changes this repository. `README.md` describes what the page does and how to run it; this file says what a change must respect.
+
+## What this is
+
+The live demo for the CS 571 final presentation on TopicGate. It runs for 2 to 3 minutes inside a 14-minute talk, on a projector, driven by one presenter while the class watches and calls out suggestions. Course rule: the demo must be a real interactive interface, not a recording and not a run over the test set.
+
+The demo makes one point: the message TopicGate sends cannot be linked back to the record it came from, and editing a record-specific question cannot get there. Accuracy belongs to the slides.
+
+## Design
+
+- **No blocks of text.** The audience does not read paragraphs from the back of a room. A record appears as a card with who the patient is and at most three short tags, never as its full text. The one sentence on screen is the message being sent.
+- **Animation carries the story.** Every action of the presenter is answered by motion on the plaza: the message flies, the searchlight sweeps, the crowd lights up, the gate lets a topic through. A change that adds a result must show it on the plaza, not as a new text panel or table.
+- **It plays like a game.** The audience can try to win: black out words, or write their own question, and see whether the patient stays hidden.
+- **Graphics are drawn in code** on the canvas in `app.js`. No image assets.
+- **The plaza shows about 90 figures** (`meta.crowd_size`), not the whole gallery. The attacker still ranks all records, and the rank on screen is the rank among all of them.
+- **One accent per meaning.** Violet is TopicGate and the patient, yellow is the attacker's light, red means found. Keep these fixed.
+- **Projector first.** Each state fits one screen with no scrolling at 1920 x 1080 and at 1280 x 720. Text is sized in `rem`; the root size scales with the screen.
+- **Interface text is English**, sentence case, in plain words a classmate outside the project understands.
+
+## Data and numbers
+
+- When sources disagree on a number, the final presentation deck wins.
+- Nothing on screen is typed in by hand as a result: ranks come from the attacker, live in the browser or from `data/precomputed.json` when it cannot load.
+- While any content is not from the team's experiments, `meta.placeholder` stays `true` in `data/cases.json`, each hand-written message keeps `"source": "placeholder"`, and the page shows its "Placeholder data" tag.
+- After any change to `data/gallery.json` or `data/cases.json`, rerun `tools/precompute.mjs` and check each case in the browser. The in-browser attacker is BGE-small, which links some messages that the deck's BGE-large attacker does not, so a case from the deck may not hold here.
+- `key_terms` and `answer_helps` in `data/cases.json` are written by hand: the page cannot compute whether the remote model's answer still helps.
+
+## Technical constraints
+
+- A static site on GitHub Pages, published from the root of `main`. No build step, no backend, no network requests to other hosts: the model, the library and the font are in the repository, so the page works offline.
+- The attacker is `Xenova/bge-small-en-v1.5` (int8) running in the browser through the vendored transformers.js. BGE-large does not fit in a Pages site.
+- `vendor/` and `models/` are published files, unmodified. Do not edit them.
+- No file above 100 MB (GitHub's limit).
+
+## Before publishing a change
+
+1. Serve the folder (`python3 -m http.server 8000`) and run every mode in a browser: KQ-SFT with words blacked out, TopicGate at 8, 4 and 2 words, and a typed message.
+2. Check that the browser console shows no errors and that nothing scrolls at 1920 x 1080 and 1280 x 720.
+3. Check the page with the attacker unavailable: the saved results must still play.
+4. Remove temporary test files, then update `README.md` if the behaviour or the data format changed.
+
+## Writing
+
+- Markdown files and code comments are in English.
+- Code is written for the documented data format. No fallbacks for fields that the format requires.

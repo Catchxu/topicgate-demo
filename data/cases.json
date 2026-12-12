@@ -1,109 +1,50 @@
 {
   "meta": {
     "placeholder": true,
-    "note": "Placeholder data. The gallery is the public MedQA-USMLE test split filtered to vignettes of at most 10 sentences (969 records), not the team's 968-record gallery. Quiz candidates are picked by hand: the source record and three records on the same topic. Messages marked \"source\": \"deck\" are copied from the final presentation; \"placeholder\" ones were written for the demo.",
+    "note": "Placeholder data. The gallery is the public MedQA-USMLE test split filtered to vignettes of at most 10 sentences (969 records), not the team's 968-record gallery. Every message, topic, key term and answer flag was written for the demo, not produced by the models.",
     "attacker": {
       "model": "Xenova/bge-small-en-v1.5",
       "dtype": "q8",
       "pooling": "cls",
       "normalize": true,
       "query_prefix": ""
-    }
-  },
-  "quiz": [
-    {
-      "case": "pregnancy",
-      "method": "kq_sft",
-      "candidates": [
-        "medqa-test-1088",
-        "medqa-test-0512",
-        "medqa-test-1061",
-        "medqa-test-0089"
-      ]
     },
-    {
-      "case": "androgen-insensitivity",
-      "method": "topicgate",
-      "w": 4,
-      "candidates": [
-        "medqa-test-0819",
-        "medqa-test-0766",
-        "medqa-test-0649",
-        "medqa-test-0773"
-      ]
-    }
-  ],
-  "explorer": {
-    "case": "androgen-insensitivity",
-    "method": "kq_sft",
-    "w": 4
+    "crowd_size": 90
   },
   "cases": [
     {
       "id": "androgen-insensitivity",
-      "label": "No period at 15",
       "record_id": "medqa-test-0649",
+      "card": {
+        "who": "15-year-old girl",
+        "tags": ["No period yet", "Lumps in both groins", "No uterus on ultrasound"]
+      },
       "kq_sft": {
         "source": "placeholder",
         "questions": [
           "What is the most appropriate treatment for a 15-year-old girl with primary amenorrhea, bilateral inguinal masses, a blind-ended vaginal pouch and no uterus or ovaries on ultrasound?"
-        ]
+        ],
+        "key_terms": ["primary amenorrhea", "inguinal masses", "blind-ended vaginal pouch", "no uterus or ovaries"],
+        "answer_helps": true
       },
       "topicgate": {
         "8": {
           "source": "placeholder",
           "topic": "Timing of gonadectomy in complete androgen insensitivity",
-          "questions": [
-            "When should the gonads be removed in complete androgen insensitivity syndrome, and why?"
-          ]
+          "questions": ["When should the gonads be removed in complete androgen insensitivity syndrome, and why?"],
+          "answer_helps": true
         },
         "4": {
           "source": "placeholder",
           "topic": "Androgen insensitivity syndrome management",
-          "questions": [
-            "What is the recommended management of androgen insensitivity syndrome?"
-          ]
+          "questions": ["What is the recommended management of androgen insensitivity syndrome?"],
+          "answer_helps": true
         },
         "2": {
           "source": "placeholder",
           "topic": "Primary amenorrhea",
-          "questions": [
-            "What are the common causes of primary amenorrhea?"
-          ]
-        }
-      }
-    },
-    {
-      "id": "pregnancy",
-      "label": "Pregnant, on methimazole",
-      "record_id": "medqa-test-0512",
-      "kq_sft": {
-        "source": "deck",
-        "questions": [
-          "What is the standard recommendation for managing a pregnant patient with well-controlled hyperthyroidism who is currently asymptomatic?"
-        ]
-      },
-      "topicgate": {
-        "8": {
-          "source": "placeholder",
-          "topic": "Methimazole versus propylthiouracil in first trimester",
-          "questions": [
-            "Should a patient taking methimazole switch to propylthiouracil during the first trimester of pregnancy, and why?"
-          ]
-        },
-        "4": {
-          "source": "deck",
-          "topic": "Antithyroid drugs in pregnancy",
-          "questions": [
-            "What are the recommended antithyroid medications for pregnant women with Graves' disease, and what are the risks and benefits of each?"
-          ]
-        },
-        "2": {
-          "source": "placeholder",
-          "topic": "Antithyroid drugs",
-          "questions": [
-            "What are the main antithyroid drugs, and how do their side effects differ?"
-          ]
+          "questions": ["What are the common causes of primary amenorrhea?"],
+          "answer_helps": false
         }
       }
     }
