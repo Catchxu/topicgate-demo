@@ -38,7 +38,7 @@ body {
   background: var(--night);
 }
 
-button, textarea { font: inherit; color: inherit; }
+button { font: inherit; color: inherit; }
 p, h1, ul { margin: 0; }
 :focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
 [hidden] { display: none !important; }
@@ -171,12 +171,6 @@ p, h1, ul { margin: 0; }
 .tile[aria-pressed="true"]::after { transform: scaleX(1); }
 .tile:disabled { cursor: default; }
 .tile:disabled:hover { background: none; }
-
-#own-text {
-  width: 100%; height: 4.4rem; font-size: 1.3rem; font-weight: 600; line-height: 1.35;
-  padding: 0.3rem 0.7rem;
-  border: 1.5px solid var(--ink); border-radius: 0.3rem; background: #fff; resize: none;
-}
 
 .console-foot { display: flex; align-items: center; gap: 1.2rem; min-height: 2.4rem; }
 .act {

@@ -51,10 +51,9 @@
       <div class="seg" id="mode" role="radiogroup" aria-label="Who writes the message">
         <button type="button" role="radio" data-mode="kq">KQ-SFT</button>
         <button type="button" role="radio" data-mode="tg">TopicGate</button>
-        <button type="button" role="radio" data-mode="own">Your own</button>
       </div>
       <p class="lead" id="lead"></p>
-      <div class="knob" id="knob" hidden>
+      <div class="knob" id="knob">
         <span id="ex-label">Question</span>
         <div class="seg" id="ex" role="radiogroup" aria-labelledby="ex-label">
           <button type="button" role="radio" data-ex="0">1</button>
@@ -65,8 +64,6 @@
     </div>
 
     <div class="message" id="message"></div>
-    <label class="sr-only" for="own-text">Your message to the remote model</label>
-    <textarea id="own-text" rows="2" hidden placeholder="Ask the remote model for help with this patient"></textarea>
 
     <div class="console-foot">
       <button type="button" class="act" id="send">Send to the remote model</button>

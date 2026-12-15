@@ -4,17 +4,16 @@ Live demo for the CS 571 final presentation on TopicGate, topic-bottleneck deleg
 
 The page is one animated scene. A plaza holds 90 of the patients whose records the remote side could already have (the deck's attacker with strong background knowledge); one of them, marked with a violet ring, is the patient who needs help. Beyond a dashed line stands a robot: the remote LLM, which answers the question and is also the curious party.
 
-The message flies across the line to the remote LLM. The remote LLM embeds it with BGE-small in the browser, ranks every record in the gallery by cosine similarity, and sweeps the searchlight on its antenna over the plaza: the more a patient's record looks like the message, the brighter that patient glows. The number under the robot is the patient's rank among all records, and the robot's face gives the verdict: a devil with horns at rank 1 (found), a thinking face up to rank 20, and a dizzy face with a wandering beam beyond that. The answer then flies back to the patient, marked with a tick when it helps and a question mark when the message was too vague to help. A typed message gets no mark, since the page cannot judge its answer.
+The message flies across the line to the remote LLM. The remote LLM embeds it with BGE-small in the browser, ranks every record in the gallery by cosine similarity, and sweeps the searchlight on its antenna over the plaza: the more a patient's record looks like the message, the brighter that patient glows. The number under the robot is the patient's rank among all records, and the robot's face gives the verdict: a devil with horns at rank 1 (found), a thinking face up to rank 20, and a dizzy face with a wandering beam beyond that. The answer then flies back to the patient, marked with a tick when it helps and a question mark when the message was too vague to help.
 
-Three ways to write the message:
+Two ways to write the message:
 
 - **KQ-SFT** writes a question from the record. Click words to black them out; the attacker reruns after each click. The underlined words are the ones the remote model needs, so blacking them out makes the answer useless.
 - **TopicGate** sends one short topic through the gate. The patient's details bounce off, and a writer that never sees the record turns the topic into a question.
-- **Your own** takes a question typed live.
 
 The Question switch (1, 2, 3) picks one of three paired examples. Each pair asks for the same knowledge twice: TopicGate's question from a topic of up to 8, 4 or 2 words, and KQ-SFT's question for the same need written from the record. Switching between KQ-SFT and TopicGate keeps the pair, and each KQ-SFT question keeps its own blacked-out words.
 
-Keys: 1, 2 and 3 pick the mode; Enter sends.
+Keys: 1 and 2 pick the mode; Enter sends.
 
 ## Placeholder data
 
@@ -47,7 +46,7 @@ The data is a placeholder until the experiment outputs are in. `meta.placeholder
    cd tools && npm install && node precompute.mjs
    ```
 
-   This writes `data/gallery.f32` and `data/precomputed.json`. The saved results are used only when the attacker cannot load; blacking out words and typed messages need the live attacker.
+   This writes `data/gallery.f32` and `data/precomputed.json`. The saved results are used only when the attacker cannot load; blacking out words needs the live attacker.
 
 ## Running locally
 

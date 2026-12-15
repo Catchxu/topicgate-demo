@@ -14,7 +14,7 @@ The demo makes one point: the message TopicGate sends cannot be linked back to t
 - **Animation carries the story.** Every action of the presenter is answered by motion in the scene: the message flies, the searchlight sweeps, the records light up, the gate lets a topic through, the remote LLM's face reacts, the answer flies back. A change that adds a result must show it in the scene, not as a new text panel or table.
 - **The remote LLM is the curious party.** One robot both answers the question and searches the plaza, which stands for the patients whose records it could already have. The patient stands on the plaza among them; the team chose this over a separate device column, which left the plaza too crowded.
 - **The remote LLM's face is the verdict.** Devil at rank 1, thinking up to rank 20, dizzy beyond that. Keep these thresholds unless the team changes them.
-- **It plays like a game.** The audience can try to win: black out words, or write their own question, and see whether the patient stays hidden.
+- **It plays like a game.** The audience can try to win: black out words and see whether the patient stays hidden. There is no free-text mode: medical terms are too slow to type live in class (the team removed "Your own").
 - **KQ-SFT and TopicGate are compared pair by pair.** Every case has paired examples: the same knowledge need written once by TopicGate (from a topic) and once by KQ-SFT (from the record). Both modes use the same Question switch, so the audience compares like with like. Never give one method an example the other lacks.
 - **Graphics are drawn in code** on the canvas in `app.js`. No image assets.
 - **The plaza shows about 90 figures** (`meta.crowd_size`), not the whole gallery. The attacker still ranks all records, and the rank on screen is the rank among all of them.
@@ -40,7 +40,7 @@ The demo makes one point: the message TopicGate sends cannot be linked back to t
 
 ## Before publishing a change
 
-1. Serve the folder (`python3 -m http.server 8000`) and run every mode in a browser: all three question pairs in KQ-SFT (with words blacked out) and in TopicGate, and a typed message.
+1. Serve the folder (`python3 -m http.server 8000`) and run every mode in a browser: all three question pairs in KQ-SFT (with words blacked out) and in TopicGate.
 2. Check that the browser console shows no errors and that nothing scrolls at 1920 x 1080 and 1280 x 720.
 3. Check the page with the attacker unavailable: the saved results must still play.
 4. Remove temporary test files, then update `README.md` if the behaviour or the data format changed.

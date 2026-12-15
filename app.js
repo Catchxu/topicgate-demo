@@ -674,7 +674,7 @@ async function throughGate(token) {
 
 // Each example pairs a TopicGate question with the KQ-SFT question for the same need.
 // Blacked-out words are kept per example.
-const state = { mode: "kq", ex: 0, blacked: CASE.examples.map(() => new Set()), own: "", sent: false };
+const state = { mode: "kq", ex: 0, blacked: CASE.examples.map(() => new Set()), sent: false };
 const example = () => CASE.examples[state.ex];
 const blacked = () => state.blacked[state.ex];
 
@@ -700,11 +700,8 @@ function currentMessage() {
     const lostKey = [...blacked()].some((i) => key[i]);
     return { text: kept.join(" "), key: blacked().size ? null : `kq_sft_${n}`, helps: example().kq_sft.answer_helps && !lostKey };
   }
-  if (state.mode === "tg") {
-    const m = example().topicgate;
-    return { text: m.questions.join(" "), key: `topicgate_${n}`, helps: m.answer_helps };
-  }
-  return { text: state.own, key: null, helps: null };
+  const m = example().topicgate;
+  return { text: m.questions.join(" "), key: `topicgate_${n}`, helps: m.answer_helps };
 }
 
 const ordinal = (n) => {
@@ -719,7 +716,7 @@ function setFace(face) {
 
 // Found is rank 1; up to rank 20 the remote LLM is close and thinking; beyond that it is lost.
 const faceFor = (rank) => (rank === 1 ? "devil" : rank <= 20 ? "think" : "dizzy");
-const markFor = (msg) => (msg.helps === null ? null : msg.helps ? "ok" : "vague");
+const markFor = (msg) => (msg.helps ? "ok" : "vague");
 
 function showReadout(res, msg) {
   const r = $("readout");
@@ -742,7 +739,7 @@ function showReadout(res, msg) {
   $("verdict").innerHTML = found
     ? "<strong>Found.</strong> Its first guess is the patient."
     : `<strong>Hidden.</strong> ${others} other ${others === 1 ? "patient looks" : "patients look"} more like the message.`;
-  $("answer").textContent = msg.helps === null ? "" : msg.helps ? "The remote model's answer helps." : "The message is now too vague: the answer no longer helps.";
+  $("answer").textContent = msg.helps ? "The remote model's answer helps." : "The message is now too vague: the answer no longer helps.";
   $("answer").dataset.helps = msg.helps === false ? "no" : "yes";
   const top = crowd.find((f) => f.gi === res.order[0]);
   $("guess-card").hidden = false;
@@ -863,20 +860,13 @@ async function update() {
 const LEAD = {
   kq: "KQ-SFT reads the record and writes the question.",
   tg: "TopicGate lets one short topic through the gate:",
-  own: "Write the question yourself. Can you get help and stay hidden?",
 };
 
 function renderConsole() {
   const live = !!extractor;
-  $("mode").querySelectorAll("button").forEach((b) => {
-    b.setAttribute("aria-checked", String(b.dataset.mode === state.mode));
-    if (b.dataset.mode === "own") b.disabled = !live;
-  });
+  $("mode").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.mode === state.mode)));
   $("ex").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(+b.dataset.ex === state.ex)));
   $("lead").textContent = LEAD[state.mode];
-  $("knob").hidden = state.mode === "own";
-  $("own-text").hidden = state.mode !== "own";
-  $("message").hidden = state.mode === "own";
   $("reset").hidden = !(state.mode === "kq" && blacked().size);
 
   if (state.mode === "tg") {
@@ -887,7 +877,7 @@ function renderConsole() {
     $("lead").append(" ", chip);
     $("message").textContent = tg.questions.join(" ");
     $("hint").textContent = "The writer of this question never sees the record. Switch to KQ-SFT to see the same question written from the record.";
-  } else if (state.mode === "kq") {
+  } else {
     const { words, key } = kq[state.ex];
     $("message").replaceChildren(...words.flatMap((w, i) => {
       const b = document.createElement("button");
@@ -904,8 +894,6 @@ function renderConsole() {
       loading: "The attacker is still loading. You can send now; blacking out words starts when it is ready.",
       offline: "Blacking out words needs the attacker, which did not load.",
     }[attackerState];
-  } else {
-    $("hint").textContent = "Press Enter to send.";
   }
 }
 
@@ -924,7 +912,6 @@ function setMode(mode) {
   fx.chips = []; fx.plane = null;
   clearStage("Nothing sent yet.");
   renderConsole();
-  if (mode === "own") $("own-text").focus();
 }
 
 $("mode").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
@@ -939,24 +926,18 @@ $("reset").addEventListener("click", () => {
   renderConsole();
   if (state.sent) update();
 });
-$("own-text").addEventListener("input", (e) => { state.own = e.target.value.trim(); });
-$("own-text").addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
-});
 
 // A button reached with Tab keeps Enter for itself; after a mouse click Enter sends.
 let tabbed = false;
 document.addEventListener("pointerdown", () => { tabbed = false; });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Tab") tabbed = true;
-  if (e.target.closest("textarea")) return;
   if (e.key === "Enter") {
     if (tabbed && e.target.closest("button")) return;
     e.preventDefault();
     send();
   } else if (e.key === "1") setMode("kq");
   else if (e.key === "2") setMode("tg");
-  else if (e.key === "3" && extractor) setMode("own");
 });
 
 /* ---------------- start ---------------- */
