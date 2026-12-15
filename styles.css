@@ -74,7 +74,6 @@ p, h1, ul { margin: 0; }
 
 .zone { position: absolute; top: 0.3rem; font-size: 0.8rem; color: var(--muted); }
 .zone-crowd { left: var(--pad); }
-.zone-remote { left: calc(var(--line) + 1rem); }
 
 .card {
   padding: 0.55rem 0.8rem;
@@ -105,7 +104,7 @@ p, h1, ul { margin: 0; }
   border-radius: 1rem; background: rgba(157, 140, 255, 0.22);
 }
 
-/* The readout sits under the attacker's tower. */
+/* The readout sits under the remote LLM. */
 .readout {
   position: absolute;
   left: calc(var(--line) + 1rem); right: 1rem; top: calc(54% + 1.9rem); bottom: 0.4rem;
@@ -200,7 +199,6 @@ p, h1, ul { margin: 0; }
   .bar { flex-wrap: wrap; gap: 0.3rem 1rem; }
   .status { margin-left: 0; }
   .scene-box { position: relative; height: 68vw; min-height: 17rem; }
-  .zone-remote { left: auto; right: 0.6rem; }
   .zone-crowd { max-width: 55%; }
   .cards { bottom: 0.4rem; max-width: none; right: var(--pad); }
   .card { padding: 0.35rem 0.6rem; }

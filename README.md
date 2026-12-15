@@ -2,7 +2,9 @@
 
 Live demo for the CS 571 final presentation on TopicGate, topic-bottleneck delegation for private LLM inference.
 
-The page is one animated scene. A plaza holds 90 of the patients the attacker has records of, and one of them, marked with a violet ring, is the patient who needs help. The message to the remote model flies across a dashed line to the attacker's tower. The attacker embeds the message with BGE-small in the browser, ranks every record in the gallery by cosine similarity, and sweeps a searchlight over the plaza: the more a patient's record looks like the message, the brighter that patient glows. The number under the tower is the patient's rank among all records. Rank 1 means the message was linked to the patient.
+The page is one animated scene. A plaza holds 90 of the patients whose records the remote side could already have (the deck's attacker with strong background knowledge); one of them, marked with a violet ring, is the patient who needs help. Beyond a dashed line stands a robot: the remote LLM, which answers the question and is also the curious party.
+
+The message flies across the line to the remote LLM. The remote LLM embeds it with BGE-small in the browser, ranks every record in the gallery by cosine similarity, and sweeps the searchlight on its antenna over the plaza: the more a patient's record looks like the message, the brighter that patient glows. The number under the robot is the patient's rank among all records, and the robot's face gives the verdict: a devil with horns at rank 1 (found), a thinking face up to rank 20, and a dizzy face with a wandering beam beyond that. The answer then flies back to the patient, marked with a tick when it helps and a question mark when the message was too vague to help. A typed message gets no mark, since the page cannot judge its answer.
 
 Three ways to write the message:
 

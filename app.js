@@ -6,6 +6,8 @@ const LAMP = [255, 194, 71];
 const ALARM = [255, 90, 79];
 const VIOLET = [157, 140, 255];
 const PAPER = [244, 241, 255];
+const NIGHT = [20, 18, 58];
+const GREEN = [95, 211, 141];
 
 const $ = (id) => document.getElementById(id);
 
@@ -143,7 +145,9 @@ const ctx = canvas.getContext("2d");
 let W = 0, H = 0, g = null;
 
 const beam = { alpha: 0, x: 0, y: 0, r: 0.4, red: 0 };
-const fx = { plane: null, chips: [], gateGlow: 0, towerGlow: 0, found: 0 };
+// face: how the remote LLM looks: "idle", "search", "devil" (found), "think" (close) or "dizzy" (lost).
+// reply: the mark on the answer that came back to the patient: "ok" or "vague".
+const fx = { plane: null, chips: [], gateGlow: 0, screenGlow: 0, found: 0, face: "idle", faceAt: 0, reply: null };
 const stars = Array.from({ length: 70 }, (_, i) => {
   const h = Math.imul(i + 7, 2246822519) >>> 0;
   return { x: (h % 1000) / 1000, y: ((h >>> 10) % 1000) / 1000 * 0.5, r: 0.4 + ((h >>> 20) % 10) / 12, p: (h % 628) / 100 };
@@ -156,13 +160,13 @@ function resize() {
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const u = H / 100;
+  const u = H / 100, base = 0.54 * H;
   g = {
     u, rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
     cx: 0.365 * W, cy: 0.5 * H, rx: 0.305 * W, ry: 0.26 * H, lineX: LINE * W,
     gate: { x: 0.745 * W, y: 0.52 * H },
-    tower: { x: 0.895 * W, base: 0.54 * H, top: 0.23 * H },
-    lamp: { x: 0.895 * W, y: 0.195 * H },
+    robot: { x: 0.895 * W, base, head: base - 18.5 * u },
+    lamp: { x: 0.895 * W, y: base - 31 * u },
   };
 }
 new ResizeObserver(resize).observe(canvas);
@@ -219,6 +223,32 @@ function label(text, x, y, size, color, align = "center", weight = 500) {
   ctx.fillText(text, x, y);
 }
 
+// A name tag over a head; turns red when the patient is found.
+function tag(x, y, text) {
+  const size = 0.75 * g.rem;
+  ctx.font = `700 ${size}px Atkinson, sans-serif`;
+  const w = ctx.measureText(text).width + 1.1 * g.rem;
+  ctx.fillStyle = "rgba(20,18,58,0.8)";
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 1.45 * g.rem, w, 1.1 * g.rem, 0.55 * g.rem); ctx.fill();
+  label(text, x, y - 0.87 * g.rem, size, rgba(mix(VIOLET, ALARM, fx.found), 1), "center", 700);
+}
+
+// The mark an answer carries: a tick when it helps, a question mark when the message was too vague.
+function drawMark(mark, x, y, r, alpha = 1) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = rgba(mark === "ok" ? GREEN : LAMP, 1);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+  ctx.strokeStyle = ctx.fillStyle = rgba(NIGHT, 1);
+  if (mark === "ok") {
+    ctx.lineWidth = 0.24 * r; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(x - 0.45 * r, y + 0.02 * r); ctx.lineTo(x - 0.1 * r, y + 0.36 * r); ctx.lineTo(x + 0.48 * r, y - 0.34 * r); ctx.stroke();
+  } else {
+    label("?", x, y + 0.08 * r, 1.4 * r, rgba(NIGHT, 1), "center", 800);
+  }
+  ctx.restore();
+}
+
 function drawGate() {
   const { x, y } = g.gate, u = g.u, w = 4.2 * u, h = 13 * u;
   const active = state.mode === "tg";
@@ -242,35 +272,187 @@ function drawGate() {
   if (active) label(`1 topic, up to ${example().topicgate.w} words`, x, y + 2 * g.rem, 0.75 * g.rem, rgba(PAPER, 0.8));
 }
 
-function drawTower() {
-  const { x, base, top } = g.tower, u = g.u;
-  ctx.fillStyle = "rgba(0,0,0,0.3)";
-  ctx.beginPath(); ctx.ellipse(x, base, 7 * u, 1.8 * u, 0, 0, 2 * Math.PI); ctx.fill();
-  ctx.fillStyle = "#0d0b2a";
-  ctx.strokeStyle = rgba(PAPER, 0.25);
-  ctx.lineWidth = 1.5;
+/* The remote LLM: a robot with a screen for a face. It answers the question
+   and, with the lamp on its antenna, searches the records it holds. */
+
+function stroke(points, width) {
+  ctx.lineWidth = width * g.u; ctx.lineCap = "round"; ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.moveTo(x - 4.2 * u, base); ctx.lineTo(x - 2.4 * u, top + 4 * u);
-  ctx.lineTo(x + 2.4 * u, top + 4 * u); ctx.lineTo(x + 4.2 * u, base);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  // The cabin and its window, which lights up when a message arrives.
-  ctx.beginPath(); ctx.roundRect(x - 4 * u, top, 8 * u, 4.4 * u, 0.6 * u); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = rgba(mix([60, 56, 120], PAPER, fx.towerGlow), 1);
-  ctx.beginPath(); ctx.roundRect(x - 2.6 * u, top + 1.1 * u, 5.2 * u, 2.1 * u, 0.3 * u); ctx.fill();
-  // The lamp.
-  const col = mix(LAMP, ALARM, beam.red);
-  const on = 0.25 + 0.75 * beam.alpha;
-  ctx.save();
-  ctx.shadowColor = rgba(col, 0.9); ctx.shadowBlur = 26 * beam.alpha;
-  ctx.fillStyle = rgba(col, on);
-  ctx.beginPath(); ctx.arc(g.lamp.x, g.lamp.y, 1.7 * u, 0, 2 * Math.PI); ctx.fill();
-  ctx.restore();
-  label("Attacker", x, base + 1.1 * g.rem, 0.8 * g.rem, rgba(PAPER, 0.8), "center", 700);
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x * g.u, y * g.u) : ctx.moveTo(x * g.u, y * g.u)));
+  ctx.stroke();
 }
 
-function drawSpot() {
+function eyes(lookX, lookY) {
+  const u = g.u;
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = rgba(PAPER, 1);
+    ctx.beginPath(); ctx.arc(s * 3.4 * u, -1.1 * u, 1.7 * u, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = rgba(NIGHT, 1);
+    ctx.beginPath(); ctx.arc((s * 3.4 + lookX) * u, (-1.1 + lookY) * u, 0.85 * u, 0, 2 * Math.PI); ctx.fill();
+  }
+}
+
+function star(x, y, r) {
+  ctx.fillStyle = rgba(LAMP, 1);
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 0.45 * r : r;
+    ctx.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a));
+  }
+  ctx.closePath(); ctx.fill();
+}
+
+// The face, drawn on the screen in head coordinates (one unit is g.u).
+function drawFace(now) {
+  const u = g.u;
+  ctx.strokeStyle = rgba(PAPER, 1);
+  ctx.fillStyle = rgba(PAPER, 1);
+  switch (fx.face) {
+    case "idle": {
+      const blink = !REDUCED && now % 4200 < 140;
+      for (const s of [-1, 1]) {
+        ctx.beginPath(); ctx.roundRect((s * 3.4 - 0.9) * u, (blink ? -1.3 : -2.4) * u, 1.8 * u, (blink ? 0.4 : 2.6) * u, 0.9 * u); ctx.fill();
+      }
+      ctx.lineWidth = 0.6 * u; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(0, 1.1 * u, 2.2 * u, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+      break;
+    }
+    case "search":
+      // The eyes follow the searchlight.
+      eyes(Math.max(-1, Math.min(1, beam.x)) * 0.75, 0.2);
+      ctx.strokeStyle = rgba(PAPER, 1);
+      stroke([[-1.2, 2.9], [1.2, 2.9]], 0.6);
+      break;
+    case "think":
+      eyes(0.6, -0.7);
+      ctx.strokeStyle = rgba(PAPER, 1);
+      stroke([[-4.8, -3.8], [-2.2, -3.8]], 0.55);
+      ctx.beginPath(); ctx.moveTo(2.2 * u, -3.7 * u); ctx.quadraticCurveTo(3.5 * u, -5.5 * u, 4.9 * u, -4.1 * u); ctx.stroke();
+      stroke([[-0.6, 3.1], [2.2, 2.5]], 0.6);
+      break;
+    case "dizzy": {
+      const spin = REDUCED ? 0 : now * 0.008;
+      ctx.lineWidth = 0.42 * u;
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const t = i / 40, a = t * 5 * Math.PI + s * spin, r = (0.1 + 1.65 * t) * u;
+          ctx.lineTo(s * 3.4 * u + r * Math.cos(a), -1.1 * u + r * Math.sin(a));
+        }
+        ctx.stroke();
+      }
+      ctx.lineWidth = 0.55 * u;
+      ctx.beginPath(); ctx.moveTo(-2.6 * u, 3 * u);
+      for (let i = 0; i < 4; i++) ctx.quadraticCurveTo((-2.6 + 0.65 * (2 * i + 1)) * u, (i % 2 ? 3.7 : 2.3) * u, (-2.6 + 1.3 * (i + 1)) * u, 3 * u);
+      ctx.stroke();
+      break;
+    }
+    case "devil": {
+      ctx.strokeStyle = ctx.fillStyle = rgba(NIGHT, 1);
+      stroke([[-5, -4.1], [-1.5, -2.5]], 0.8);
+      stroke([[5, -4.1], [1.5, -2.5]], 0.8);
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 3.1 * u, -1.6 * u, 1.15 * u, 0, Math.PI); ctx.fill(); }
+      ctx.beginPath();
+      ctx.moveTo(-4.2 * u, 1.3 * u);
+      ctx.quadraticCurveTo(0, 5.6 * u, 4.2 * u, 1.3 * u);
+      ctx.quadraticCurveTo(0, 2.6 * u, -4.2 * u, 1.3 * u);
+      ctx.fill();
+      ctx.fillStyle = rgba(PAPER, 1);
+      for (const s of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(s * 1 * u, 1.95 * u); ctx.lineTo(s * 2 * u, 1.85 * u); ctx.lineTo(s * 1.5 * u, 3 * u); ctx.closePath(); ctx.fill();
+      }
+      break;
+    }
+  }
+}
+
+function drawRobot(now) {
+  const { x, base, head: hy } = g.robot, u = g.u, hw = 20 * u, hh = 15 * u;
+  const face = fx.face, dt = now - fx.faceAt;
+  const shell = "#2a2670";
+  const edge = face === "devil" ? rgba(ALARM, 0.95) : rgba(PAPER, 0.3);
+
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath(); ctx.ellipse(x, base, 9 * u, 2 * u, 0, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = shell; ctx.strokeStyle = edge; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(x - 6 * u, base - 9 * u, 12 * u, 8.6 * u, 2.4 * u); ctx.fill(); ctx.stroke();
+  ctx.fillRect(x - 1.6 * u, base - 11.4 * u, 3.2 * u, 2.6 * u);
+
+  // The antenna and its lamp, where the searchlight starts.
+  ctx.strokeStyle = rgba(PAPER, 0.3); ctx.lineWidth = 0.6 * u;
+  ctx.beginPath(); ctx.moveTo(x, hy - hh / 2); ctx.lineTo(x, g.lamp.y); ctx.stroke();
+  const col = mix(LAMP, ALARM, beam.red);
+  ctx.save();
+  ctx.shadowColor = rgba(col, 0.9); ctx.shadowBlur = 26 * beam.alpha;
+  ctx.fillStyle = rgba(col, 0.25 + 0.75 * beam.alpha);
+  ctx.beginPath(); ctx.arc(g.lamp.x, g.lamp.y, 1.7 * u, 0, 2 * Math.PI); ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(x, hy);
+  if (!REDUCED) {
+    if (face === "devil") { const s = 1 + 0.2 * Math.sin(Math.min(1, dt / 380) * Math.PI); ctx.scale(s, s); }
+    if (face === "think") ctx.rotate(-0.06 * Math.min(1, dt / 300));
+    if (face === "dizzy") ctx.rotate(0.09 * Math.sin(now * 0.006));
+  }
+  if (face === "devil") {
+    // Horns grow out of the head.
+    const grow = REDUCED ? 1 : Math.min(1, dt / 260);
+    ctx.fillStyle = rgba(ALARM, 1);
+    for (const s of [-1, 1]) {
+      const bx = s * (hw / 2 - 3.4 * u), by = -hh / 2 + u;
+      ctx.beginPath();
+      ctx.moveTo(bx - 2 * u, by);
+      ctx.quadraticCurveTo(bx - s * 0.6 * u, by - 4 * u * grow, bx + s * 2.6 * u, by - 6.2 * u * grow);
+      ctx.quadraticCurveTo(bx + s * 0.8 * u, by - 2.2 * u * grow, bx + 2 * u, by);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.fillStyle = shell; ctx.strokeStyle = edge; ctx.lineWidth = face === "devil" ? 2.5 : 1.5;
+  ctx.beginPath(); ctx.roundRect(-hw / 2, -hh / 2, hw, hh, 3 * u); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = face === "devil" ? rgba(mix(ALARM, [120, 20, 40], 0.2), 1) : rgba(mix([13, 11, 42], PAPER, 0.3 * fx.screenGlow), 1);
+  ctx.beginPath(); ctx.roundRect(-7.2 * u, -5.4 * u, 14.4 * u, 10.8 * u, 1.6 * u); ctx.fill();
+  drawFace(now);
+  if (face === "think") {
+    // A hand under the chin.
+    ctx.fillStyle = shell; ctx.strokeStyle = edge; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(1.4 * u, 5.8 * u, 5.6 * u, 3.2 * u, 1.6 * u); ctx.fill(); ctx.stroke();
+  }
+  if (face === "dizzy") {
+    const a0 = REDUCED ? 0 : now * 0.004;
+    for (let i = 0; i < 3; i++) {
+      const a = a0 + (i * 2 * Math.PI) / 3;
+      star(Math.cos(a) * 9 * u, -hh / 2 - 1.8 * u + Math.sin(a) * 1.8 * u, 1.3 * u);
+    }
+  }
+  ctx.restore();
+
+  if (face === "think") {
+    // A thought bubble with a question mark.
+    const bob = REDUCED ? 0 : Math.sin(now * 0.004) * 0.5 * u;
+    ctx.save();
+    ctx.globalAlpha = REDUCED ? 1 : Math.min(1, dt / 300);
+    ctx.fillStyle = rgba(PAPER, 0.95);
+    for (const [dx, dy, r] of [[10.5, -8, 0.7], [12.2, -10.2, 1.1], [14.2, -14.4, 3.4]]) {
+      ctx.beginPath(); ctx.arc(x + dx * u, hy + dy * u + bob, r * u, 0, 2 * Math.PI); ctx.fill();
+    }
+    label("?", x + 14.2 * u, hy - 14.1 * u + bob, 4.6 * u, rgba(NIGHT, 1), "center", 800);
+    ctx.restore();
+  }
+  label("Remote LLM", x, base + 1.1 * g.rem, 0.8 * g.rem, rgba(PAPER, 0.85), "center", 700);
+}
+
+// Where the beam lands. A dizzy remote LLM cannot hold it still.
+function beamAt(now) {
+  const lost = fx.face === "dizzy" && !REDUCED;
+  const dx = lost ? 0.16 * Math.sin(now * 0.0011) + 0.06 * Math.sin(now * 0.0029) : 0;
+  const dy = lost ? 0.1 * Math.sin(now * 0.0017 + 1) : 0;
+  return { x: g.cx + (beam.x + dx) * g.rx, y: g.cy + (beam.y + dy) * g.ry };
+}
+
+function drawSpot(now) {
   if (beam.alpha < 0.01) return;
-  const sx = g.cx + beam.x * g.rx, sy = g.cy + beam.y * g.ry, R = beam.r * g.rx;
+  const { x: sx, y: sy } = beamAt(now), R = beam.r * g.rx;
   const col = mix(LAMP, ALARM, beam.red);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
@@ -285,9 +467,9 @@ function drawSpot() {
   ctx.restore();
 }
 
-function drawCone() {
+function drawCone(now) {
   if (beam.alpha < 0.01) return;
-  const sx = g.cx + beam.x * g.rx, sy = g.cy + beam.y * g.ry;
+  const { x: sx, y: sy } = beamAt(now);
   const dx = sx - g.lamp.x, dy = sy - g.lamp.y, len = Math.hypot(dx, dy);
   const px = -dy / len * beam.r * g.rx * 0.8, py = dx / len * beam.r * g.ry * 0.8;
   const col = mix(LAMP, ALARM, beam.red);
@@ -303,8 +485,7 @@ function drawCone() {
   ctx.restore();
 }
 
-function drawFigure(f, now) {
-  const p = pos(f), k = figK(f);
+function drawFigure(f, now, p = pos(f), k = figK(f)) {
   const sway = REDUCED ? 0 : Math.sin(now * 0.0013 * f.speed + f.phase) * 0.7 * k;
   const found = f.isSource ? fx.found : 0;
   const lit = mix(LAMP, ALARM, found);
@@ -376,6 +557,7 @@ function drawPlane(p) {
   ctx.fillStyle = rgba(mix(PAPER, [20, 18, 58], 0.3), 1);
   ctx.beginPath(); ctx.moveTo(2.6 * u, 0); ctx.lineTo(-1 * u, 0); ctx.lineTo(-1.3 * u, 1.9 * u); ctx.closePath(); ctx.fill();
   ctx.restore();
+  if (p.mark) drawMark(p.mark, p.x, p.y - 3.4 * u, 0.7 * g.rem, p.alpha);
 }
 
 function frame(now) {
@@ -386,14 +568,13 @@ function frame(now) {
   }
   drawBackground(now);
   drawGate();
-  drawTower();
-  drawSpot();
+  drawRobot(now);
+  drawSpot(now);
   for (const f of crowd) drawFigure(f, now);
-  const s = sourceFig(), h = headOf(s);
-  ctx.fillStyle = "rgba(20,18,58,0.8)";
-  ctx.beginPath(); ctx.roundRect(h.x - 2.6 * g.rem, h.y - 1.45 * g.rem, 5.2 * g.rem, 1.1 * g.rem, 0.55 * g.rem); ctx.fill();
-  label("the patient", h.x, h.y - 0.87 * g.rem, 0.75 * g.rem, rgba(mix(VIOLET, ALARM, fx.found), 1), "center", 700);
-  drawCone();
+  const src = sourceFig(), h = headOf(src);
+  tag(h.x, h.y, "the patient");
+  if (fx.reply) drawMark(fx.reply, h.x + 4.1 * figK(src) + 1 * g.rem, h.y + 0.4 * g.rem, 0.85 * g.rem);
+  drawCone(now);
   for (const c of fx.chips) drawChip(c);
   if (fx.plane) drawPlane(fx.plane);
   requestAnimationFrame(frame);
@@ -421,9 +602,10 @@ function tween(token, ms, fn) {
   });
 }
 
-async function flyPlane(token, from, to, lift, ms) {
+// mark: the answer's mark on a plane flying back to the patient.
+async function flyPlane(token, from, to, lift, ms, mark = null) {
   const ctrl = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - lift };
-  const plane = { x: from.x, y: from.y, angle: 0, alpha: 1, trail: [] };
+  const plane = { x: from.x, y: from.y, angle: 0, alpha: 1, trail: [], mark };
   fx.plane = plane;
   const ok = await tween(token, ms, (p) => {
     const e = easeInOut(p), q = 1 - e;
@@ -436,7 +618,6 @@ async function flyPlane(token, from, to, lift, ms) {
     plane.alpha = p > 0.9 ? (1 - p) * 10 : 1;
   });
   if (fx.plane === plane) fx.plane = null;
-  if (ok) tween(token, 900, (p) => { fx.towerGlow = 1 - p; });
   return ok;
 }
 
@@ -531,9 +712,19 @@ const ordinal = (n) => {
   return `${n}${s}`;
 };
 
+function setFace(face) {
+  fx.face = face;
+  fx.faceAt = performance.now();
+}
+
+// Found is rank 1; up to rank 20 the remote LLM is close and thinking; beyond that it is lost.
+const faceFor = (rank) => (rank === 1 ? "devil" : rank <= 20 ? "think" : "dizzy");
+const markFor = (msg) => (msg.helps === null ? null : msg.helps ? "ok" : "vague");
+
 function showReadout(res, msg) {
   const r = $("readout");
   if (!res) {
+    setFace("idle");
     r.dataset.state = "idle";
     $("rank-num").textContent = "–";
     $("rank-of").textContent = "";
@@ -543,19 +734,20 @@ function showReadout(res, msg) {
     return;
   }
   const found = res.rank === 1;
+  setFace(faceFor(res.rank));
   r.dataset.state = found ? "found" : "hidden";
   $("rank-num").textContent = ordinal(res.rank);
   $("rank-of").textContent = `guess of ${N}`;
   const others = res.rank - 1;
   $("verdict").innerHTML = found
-    ? "<strong>Found.</strong> The attacker's first guess is the patient."
+    ? "<strong>Found.</strong> Its first guess is the patient."
     : `<strong>Hidden.</strong> ${others} other ${others === 1 ? "patient looks" : "patients look"} more like the message.`;
   $("answer").textContent = msg.helps === null ? "" : msg.helps ? "The remote model's answer helps." : "The message is now too vague: the answer no longer helps.";
   $("answer").dataset.helps = msg.helps === false ? "no" : "yes";
   const top = crowd.find((f) => f.gi === res.order[0]);
   $("guess-card").hidden = false;
   $("guess-card").dataset.found = found ? "yes" : "no";
-  $("guess-title").textContent = found ? "Attacker's first guess: the patient" : "Attacker's first guess: someone else";
+  $("guess-title").textContent = found ? "Remote LLM's first guess: the patient" : "Remote LLM's first guess: someone else";
   $("guess-who").textContent = top.who;
   $("guess-rest").textContent = top.rest;
 }
@@ -565,6 +757,7 @@ const spread = (rank) => (rank === 1 ? 0.15 : Math.min(0.78, 0.24 + 0.075 * Math
 function clearStage(msg) {
   for (const f of crowd) f.shown = false;
   fx.found = 0;
+  fx.reply = null;
   showReadout(null, msg);
   const a0 = beam.alpha, token = run;
   tween(token, 300, (p) => { beam.alpha = a0 * (1 - p); });
@@ -585,47 +778,56 @@ async function settle(token, res, msg, quick) {
   };
   const found = res.rank === 1, r = spread(res.rank);
   if (found) {
-    if (!(await moveTo(sourceFig(), quick ? r : 0.3, quick ? 350 : 700, 0))) return;
+    if (!(await moveTo(sourceFig(), quick ? r : 0.3, quick ? 350 : 700, 0))) return false;
     showReadout(res, msg);
-    await moveTo(sourceFig(), r, quick ? 200 : 450, 1);
-  } else {
-    if (!quick) {
-      for (const gi of [res.order[2], res.order[1]]) {
-        if (!(await moveTo(figure(gi), r, 520, 0))) return;
-      }
-    }
-    if (!(await moveTo(figure(res.order[0]), r, quick ? 400 : 600, 0))) return;
-    showReadout(res, msg);
+    return moveTo(sourceFig(), r, quick ? 200 : 450, 1);
   }
+  if (!quick) {
+    for (const gi of [res.order[2], res.order[1]]) {
+      if (!(await moveTo(figure(gi), r, 520, 0))) return false;
+    }
+  }
+  if (!(await moveTo(figure(res.order[0]), r, quick ? 400 : 600, 0))) return false;
+  showReadout(res, msg);
+  return true;
 }
 
-// skipSweep: the knob was turned after a send, so the plaza is already lit.
+// skipSweep: another question was picked after a send, so the plaza is already lit.
 async function send(skipSweep = false) {
   const msg = currentMessage();
   if (!msg.text) return;
   const token = ++run;
   state.sent = true;
-  fx.chips = []; fx.plane = null;
+  fx.chips = []; fx.plane = null; fx.reply = null;
   if (!skipSweep) clearStage("The message is on its way.");
   const attacking = attack(msg.text, msg.key);
 
-  const window_ = { x: g.tower.x, y: g.tower.top + 2.2 * g.u };
+  const screen = { x: g.robot.x, y: g.robot.head };
   if (state.mode === "tg") {
     if (!(await throughGate(token))) return;
-    if (!(await flyPlane(token, { x: g.gate.x + 4 * g.u, y: g.gate.y - 6 * g.u }, window_, 9 * g.u, 650))) return;
+    if (!(await flyPlane(token, { x: g.gate.x + 4 * g.u, y: g.gate.y - 6 * g.u }, screen, 9 * g.u, 700))) return;
   } else {
-    if (!(await flyPlane(token, headOf(sourceFig()), window_, 24 * g.u, 1100))) return;
+    if (!(await flyPlane(token, headOf(sourceFig()), screen, 24 * g.u, 1100))) return;
   }
+  tween(token, 900, (p) => { fx.screenGlow = 1 - p; });
   const res = await attacking;
   if (token !== run) return;
   bringOnStage(res);
   setTargets(res);
   byDepth();
+  if (!skipSweep && !(await sweep(token))) return;
+  if (!(await settle(token, res, msg, skipSweep))) return;
 
-  if (skipSweep) { await settle(token, res, msg, true); return; }
+  // The answer flies back to the patient.
+  const mark = markFor(msg);
+  if (!(await flyPlane(token, { x: g.robot.x - 10 * g.u, y: g.robot.head }, headOf(sourceFig()), 18 * g.u, 1100, mark))) return;
+  fx.reply = mark;
+}
 
-  // The searchlight sweeps the plaza; each patient lights up as it passes.
-  $("verdict").textContent = "The attacker is searching.";
+// The searchlight sweeps the plaza; each record lights up as it passes.
+async function sweep(token) {
+  setFace("search");
+  $("verdict").textContent = "The remote LLM is searching its records.";
   beam.red = 0; beam.r = 0.42; beam.x = 1; beam.y = -0.5;
   const path = [[1, -0.5], [-0.75, -0.35], [-0.6, 0.45], [0.7, 0.4], [0, 0]];
   for (let i = 1; i < path.length; i++) {
@@ -635,10 +837,10 @@ async function send(skipSweep = false) {
       beam.alpha = Math.min(1, beam.alpha + 0.08);
       beam.x = x0 + (x1 - x0) * e; beam.y = y0 + (y1 - y0) * e;
       for (const f of crowd) if (Math.hypot(f.x - beam.x, f.y - beam.y) < beam.r * 1.15) f.shown = true;
-    }))) return;
+    }))) return false;
   }
   for (const f of crowd) f.shown = true;
-  await settle(token, res, msg, false);
+  return true;
 }
 
 // A live update without the flight: used when a word is blacked out.
@@ -653,7 +855,7 @@ async function update() {
   setTargets(res);
   byDepth();
   for (const f of crowd) f.shown = true;
-  await settle(token, res, msg, true);
+  if (await settle(token, res, msg, true)) fx.reply = markFor(msg);
 }
 
 /* ---------------- console ---------------- */
@@ -759,7 +961,7 @@ document.addEventListener("keydown", (e) => {
 
 /* ---------------- start ---------------- */
 
-$("zone-crowd").textContent = `${crowd.length} of the ${N} patients the attacker has records of`;
+$("zone-crowd").textContent = `${crowd.length} of the ${N} patients the remote side could already have records of`;
 $("patient-who").textContent = CASE.card.who;
 $("patient-tags").replaceChildren(...CASE.card.tags.map((t) => { const li = document.createElement("li"); li.textContent = t; return li; }));
 

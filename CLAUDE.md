@@ -11,13 +11,15 @@ The demo makes one point: the message TopicGate sends cannot be linked back to t
 ## Design
 
 - **No blocks of text.** The audience does not read paragraphs from the back of a room. A record appears as a card with who the patient is and at most three short tags, never as its full text. The one sentence on screen is the message being sent.
-- **Animation carries the story.** Every action of the presenter is answered by motion on the plaza: the message flies, the searchlight sweeps, the crowd lights up, the gate lets a topic through. A change that adds a result must show it on the plaza, not as a new text panel or table.
+- **Animation carries the story.** Every action of the presenter is answered by motion in the scene: the message flies, the searchlight sweeps, the records light up, the gate lets a topic through, the remote LLM's face reacts, the answer flies back. A change that adds a result must show it in the scene, not as a new text panel or table.
+- **The remote LLM is the curious party.** One robot both answers the question and searches the plaza, which stands for the patients whose records it could already have. The patient stands on the plaza among them; the team chose this over a separate device column, which left the plaza too crowded.
+- **The remote LLM's face is the verdict.** Devil at rank 1, thinking up to rank 20, dizzy beyond that. Keep these thresholds unless the team changes them.
 - **It plays like a game.** The audience can try to win: black out words, or write their own question, and see whether the patient stays hidden.
 - **KQ-SFT and TopicGate are compared pair by pair.** Every case has paired examples: the same knowledge need written once by TopicGate (from a topic) and once by KQ-SFT (from the record). Both modes use the same Question switch, so the audience compares like with like. Never give one method an example the other lacks.
 - **Graphics are drawn in code** on the canvas in `app.js`. No image assets.
 - **The plaza shows about 90 figures** (`meta.crowd_size`), not the whole gallery. The attacker still ranks all records, and the rank on screen is the rank among all of them.
 - **The bottom panel keeps one height** across modes, questions and topics, so the plaza does not jump. Check it after any change to the panel's content.
-- **One accent per meaning.** Violet is TopicGate and the patient, yellow is the attacker's light, red means found. Keep these fixed.
+- **One accent per meaning.** Violet is TopicGate and the patient, yellow is the searchlight and an answer too vague to help, red means found, green means the answer helps. Keep these fixed.
 - **Projector first.** Each state fits one screen with no scrolling at 1920 x 1080 and at 1280 x 720. Text is sized in `rem`; the root size scales with the screen.
 - **Interface text is English**, sentence case, in plain words a classmate outside the project understands.
 
