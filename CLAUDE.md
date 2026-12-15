@@ -13,8 +13,10 @@ The demo makes one point: the message TopicGate sends cannot be linked back to t
 - **No blocks of text.** The audience does not read paragraphs from the back of a room. A record appears as a card with who the patient is and at most three short tags, never as its full text. The one sentence on screen is the message being sent.
 - **Animation carries the story.** Every action of the presenter is answered by motion on the plaza: the message flies, the searchlight sweeps, the crowd lights up, the gate lets a topic through. A change that adds a result must show it on the plaza, not as a new text panel or table.
 - **It plays like a game.** The audience can try to win: black out words, or write their own question, and see whether the patient stays hidden.
+- **KQ-SFT and TopicGate are compared pair by pair.** Every case has paired examples: the same knowledge need written once by TopicGate (from a topic) and once by KQ-SFT (from the record). Both modes use the same Question switch, so the audience compares like with like. Never give one method an example the other lacks.
 - **Graphics are drawn in code** on the canvas in `app.js`. No image assets.
 - **The plaza shows about 90 figures** (`meta.crowd_size`), not the whole gallery. The attacker still ranks all records, and the rank on screen is the rank among all of them.
+- **The bottom panel keeps one height** across modes, questions and topics, so the plaza does not jump. Check it after any change to the panel's content.
 - **One accent per meaning.** Violet is TopicGate and the patient, yellow is the attacker's light, red means found. Keep these fixed.
 - **Projector first.** Each state fits one screen with no scrolling at 1920 x 1080 and at 1280 x 720. Text is sized in `rem`; the root size scales with the screen.
 - **Interface text is English**, sentence case, in plain words a classmate outside the project understands.
@@ -23,7 +25,7 @@ The demo makes one point: the message TopicGate sends cannot be linked back to t
 
 - When sources disagree on a number, the final presentation deck wins.
 - Nothing on screen is typed in by hand as a result: ranks come from the attacker, live in the browser or from `data/precomputed.json` when it cannot load.
-- While any content is not from the team's experiments, `meta.placeholder` stays `true` in `data/cases.json`, each hand-written message keeps `"source": "placeholder"`, and the page shows its "Placeholder data" tag.
+- While any content is not from the team's experiments, `meta.placeholder` stays `true` in `data/cases.json` and each hand-written message keeps `"source": "placeholder"`. The page itself shows no placeholder tag (the team's choice); the presenter says it when it matters.
 - After any change to `data/gallery.json` or `data/cases.json`, rerun `tools/precompute.mjs` and check each case in the browser. The in-browser attacker is BGE-small, which links some messages that the deck's BGE-large attacker does not, so a case from the deck may not hold here.
 - `key_terms` and `answer_helps` in `data/cases.json` are written by hand: the page cannot compute whether the remote model's answer still helps.
 
@@ -36,7 +38,7 @@ The demo makes one point: the message TopicGate sends cannot be linked back to t
 
 ## Before publishing a change
 
-1. Serve the folder (`python3 -m http.server 8000`) and run every mode in a browser: KQ-SFT with words blacked out, TopicGate at 8, 4 and 2 words, and a typed message.
+1. Serve the folder (`python3 -m http.server 8000`) and run every mode in a browser: all three question pairs in KQ-SFT (with words blacked out) and in TopicGate, and a typed message.
 2. Check that the browser console shows no errors and that nothing scrolls at 1920 x 1080 and 1280 x 720.
 3. Check the page with the attacker unavailable: the saved results must still play.
 4. Remove temporary test files, then update `README.md` if the behaviour or the data format changed.

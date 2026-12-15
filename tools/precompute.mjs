@@ -99,8 +99,11 @@ const out = { model: A.model, gallery_size: N, cases: {} };
 
 for (const [ci, c] of cases.cases.entries()) {
   const src = index.get(c.record_id);
-  const msgs = { kq_sft: messageText(c.kq_sft) };
-  for (const w of Object.keys(c.topicgate)) msgs[`topicgate_w${w}`] = messageText(c.topicgate[w]);
+  const msgs = {};
+  c.examples.forEach((ex, i) => {
+    msgs[`kq_sft_${i + 1}`] = messageText(ex.kq_sft);
+    msgs[`topicgate_${i + 1}`] = messageText(ex.topicgate);
+  });
 
   const presets = {};
   const onStage = new Set([src]);

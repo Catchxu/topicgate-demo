@@ -17,36 +17,83 @@
       "record_id": "medqa-test-0649",
       "card": {
         "who": "15-year-old girl",
-        "tags": ["No period yet", "Lumps in both groins", "No uterus on ultrasound"]
+        "tags": [
+          "No period yet",
+          "Lumps in both groins",
+          "No uterus on ultrasound"
+        ]
       },
-      "kq_sft": {
-        "source": "placeholder",
-        "questions": [
-          "What is the most appropriate treatment for a 15-year-old girl with primary amenorrhea, bilateral inguinal masses, a blind-ended vaginal pouch and no uterus or ovaries on ultrasound?"
-        ],
-        "key_terms": ["primary amenorrhea", "inguinal masses", "blind-ended vaginal pouch", "no uterus or ovaries"],
-        "answer_helps": true
-      },
-      "topicgate": {
-        "8": {
-          "source": "placeholder",
-          "topic": "Timing of gonadectomy in complete androgen insensitivity",
-          "questions": ["When should the gonads be removed in complete androgen insensitivity syndrome, and why?"],
-          "answer_helps": true
+      "examples": [
+        {
+          "topicgate": {
+            "source": "placeholder",
+            "w": 8,
+            "topic": "Timing of gonadectomy in complete androgen insensitivity",
+            "questions": [
+              "When should the gonads be removed in complete androgen insensitivity syndrome, and why?"
+            ],
+            "answer_helps": true
+          },
+          "kq_sft": {
+            "source": "placeholder",
+            "questions": [
+              "When should the gonads be removed in a 15-year-old girl with primary amenorrhea, bilateral inguinal masses and no uterus on ultrasound?"
+            ],
+            "key_terms": [
+              "primary amenorrhea",
+              "bilateral inguinal masses",
+              "no uterus"
+            ],
+            "answer_helps": true
+          }
         },
-        "4": {
-          "source": "placeholder",
-          "topic": "Androgen insensitivity syndrome management",
-          "questions": ["What is the recommended management of androgen insensitivity syndrome?"],
-          "answer_helps": true
+        {
+          "topicgate": {
+            "source": "placeholder",
+            "w": 4,
+            "topic": "Androgen insensitivity syndrome management",
+            "questions": [
+              "What is the recommended management of androgen insensitivity syndrome?"
+            ],
+            "answer_helps": true
+          },
+          "kq_sft": {
+            "source": "placeholder",
+            "questions": [
+              "What is the recommended management for a 15-year-old girl with primary amenorrhea, sparse pubic hair, inguinal masses and a blind-ended vaginal pouch?"
+            ],
+            "key_terms": [
+              "primary amenorrhea",
+              "inguinal masses",
+              "blind-ended vaginal pouch"
+            ],
+            "answer_helps": true
+          }
         },
-        "2": {
-          "source": "placeholder",
-          "topic": "Primary amenorrhea",
-          "questions": ["What are the common causes of primary amenorrhea?"],
-          "answer_helps": false
+        {
+          "topicgate": {
+            "source": "placeholder",
+            "w": 2,
+            "topic": "Primary amenorrhea",
+            "questions": [
+              "What are the common causes of primary amenorrhea?"
+            ],
+            "answer_helps": false
+          },
+          "kq_sft": {
+            "source": "placeholder",
+            "questions": [
+              "What is the most likely diagnosis in a 15-year-old girl with primary amenorrhea, breast development, inguinal masses and no uterus or ovaries?"
+            ],
+            "key_terms": [
+              "primary amenorrhea",
+              "inguinal masses",
+              "no uterus or ovaries"
+            ],
+            "answer_helps": true
+          }
         }
-      }
+      ]
     }
   ]
 }

@@ -7,14 +7,16 @@ The page is one animated scene. A plaza holds 90 of the patients the attacker ha
 Three ways to write the message:
 
 - **KQ-SFT** writes a question from the record. Click words to black them out; the attacker reruns after each click. The underlined words are the ones the remote model needs, so blacking them out makes the answer useless.
-- **TopicGate** sends one short topic through the gate. The patient's details bounce off, and a writer that never sees the record turns the topic into a question. The knob sets the words per topic (8, 4 or 2).
+- **TopicGate** sends one short topic through the gate. The patient's details bounce off, and a writer that never sees the record turns the topic into a question.
 - **Your own** takes a question typed live.
+
+The Question switch (1, 2, 3) picks one of three paired examples. Each pair asks for the same knowledge twice: TopicGate's question from a topic of up to 8, 4 or 2 words, and KQ-SFT's question for the same need written from the record. Switching between KQ-SFT and TopicGate keeps the pair, and each KQ-SFT question keeps its own blacked-out words.
 
 Keys: 1, 2 and 3 pick the mode; Enter sends.
 
 ## Placeholder data
 
-The data is a placeholder until the experiment outputs are in. The page shows a "Placeholder data" tag while `meta.placeholder` is `true` in `data/cases.json`.
+The data is a placeholder until the experiment outputs are in. `meta.placeholder` and `meta.note` in `data/cases.json` record this; the page does not show it.
 
 - The gallery is the public MedQA-USMLE test split (4 options), filtered to vignettes of at most 10 sentences: 969 records. The team's gallery has 968.
 - Every message, topic, card tag, key term and "answer helps" flag was written for the demo. None comes from the models.
@@ -30,9 +32,9 @@ The data is a placeholder until the experiment outputs are in. The page shows a 
    |---|---|
    | `record_id` | The patient's record in the gallery |
    | `card.who`, `card.tags` | The patient card: who, and up to three short tags. These are also the details that bounce off the gate |
-   | `kq_sft.questions` | The question KQ-SFT sends |
-   | `kq_sft.key_terms` | Phrases of that question the remote model needs. Blacking out any word of one marks the answer as no longer helpful |
-   | `topicgate.<w>.topic`, `.questions` | The topic and the question for `w` words per topic (8, 4, 2) |
+   | `examples[i].topicgate.w`, `.topic`, `.questions` | Words per topic, the topic, and the question TopicGate sends in pair `i` |
+   | `examples[i].kq_sft.questions` | The question KQ-SFT sends for the same need |
+   | `examples[i].kq_sft.key_terms` | Phrases of that question the remote model needs. Blacking out any word of one marks the answer as no longer helpful |
    | `answer_helps` | Whether the remote model's answer to that message helps the local model |
    | `source` | `"placeholder"` for hand-written content |
 

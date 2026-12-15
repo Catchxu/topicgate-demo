@@ -24,11 +24,6 @@ const wanted = new URLSearchParams(location.search).get("case");
 const CASE = cases.cases.find((x) => x.id === wanted) || cases.cases[0];
 const SRC = indexOf.get(CASE.record_id);
 
-if (cases.meta.placeholder) {
-  $("placeholder-flag").hidden = false;
-  $("placeholder-flag").title = cases.meta.note;
-}
-
 /* ---------------- attacker ---------------- */
 
 const A = cases.meta.attacker;
@@ -244,7 +239,7 @@ function drawGate() {
   ctx.fill(); ctx.stroke();
   ctx.restore();
   label("Topic gate", x, y + 0.9 * g.rem, 0.8 * g.rem, c, "center", 700);
-  if (active) label(`1 topic, up to ${state.w} words`, x, y + 2 * g.rem, 0.75 * g.rem, rgba(PAPER, 0.8));
+  if (active) label(`1 topic, up to ${example().topicgate.w} words`, x, y + 2 * g.rem, 0.75 * g.rem, rgba(PAPER, 0.8));
 }
 
 function drawTower() {
@@ -451,7 +446,7 @@ async function throughGate(token) {
   const mouth = { x: g.gate.x - 5.5 * u, y: g.gate.y - 6 * u };
   const facts = [CASE.card.who, ...CASE.card.tags];
   const chips = facts.map((text, i) => ({ text, x: s.x, y: s.y, alpha: 0, rot: 0, hit: 0, topic: false, dy: (i - (facts.length - 1) / 2) * 1.9 * g.rem }));
-  const topic = { text: CASE.topicgate[state.w].topic, x: s.x, y: s.y, alpha: 0, rot: 0, hit: 0, topic: true };
+  const topic = { text: example().topicgate.topic, x: s.x, y: s.y, alpha: 0, rot: 0, hit: 0, topic: true };
   fx.chips = [...chips, topic];
 
   const fly = chips.map((c, i) => (async () => {
@@ -496,28 +491,37 @@ async function throughGate(token) {
 
 /* ---------------- sending a message ---------------- */
 
-const state = { mode: "kq", w: "4", blacked: new Set(), own: "", sent: false };
+// Each example pairs a TopicGate question with the KQ-SFT question for the same need.
+// Blacked-out words are kept per example.
+const state = { mode: "kq", ex: 0, blacked: CASE.examples.map(() => new Set()), own: "", sent: false };
+const example = () => CASE.examples[state.ex];
+const blacked = () => state.blacked[state.ex];
 
-const kqWords = CASE.kq_sft.questions.join(" ").split(/\s+/);
 const plain = (w) => w.toLowerCase().replace(/[^a-z0-9-]/g, "");
-// Words that belong to a key term: the remote model needs them to give a useful answer.
-const keyWord = kqWords.map(() => false);
-for (const term of CASE.kq_sft.key_terms) {
-  const t = term.split(/\s+/).map(plain);
-  for (let i = 0; i + t.length <= kqWords.length; i++) {
-    if (t.every((x, k) => plain(kqWords[i + k]) === x)) t.forEach((_, k) => { keyWord[i + k] = true; });
+const kq = CASE.examples.map((ex) => {
+  const words = ex.kq_sft.questions.join(" ").split(/\s+/);
+  // Words that belong to a key term: the remote model needs them to give a useful answer.
+  const key = words.map(() => false);
+  for (const term of ex.kq_sft.key_terms) {
+    const t = term.split(/\s+/).map(plain);
+    for (let i = 0; i + t.length <= words.length; i++) {
+      if (t.every((x, k) => plain(words[i + k]) === x)) t.forEach((_, k) => { key[i + k] = true; });
+    }
   }
-}
+  return { words, key };
+});
 
 function currentMessage() {
+  const n = state.ex + 1;
   if (state.mode === "kq") {
-    const kept = kqWords.filter((_, i) => !state.blacked.has(i));
-    const lostKey = [...state.blacked].some((i) => keyWord[i]);
-    return { text: kept.join(" "), key: state.blacked.size ? null : "kq_sft", helps: CASE.kq_sft.answer_helps && !lostKey };
+    const { words, key } = kq[state.ex];
+    const kept = words.filter((_, i) => !blacked().has(i));
+    const lostKey = [...blacked()].some((i) => key[i]);
+    return { text: kept.join(" "), key: blacked().size ? null : `kq_sft_${n}`, helps: example().kq_sft.answer_helps && !lostKey };
   }
   if (state.mode === "tg") {
-    const m = CASE.topicgate[state.w];
-    return { text: m.questions.join(" "), key: `topicgate_w${state.w}`, helps: m.answer_helps };
+    const m = example().topicgate;
+    return { text: m.questions.join(" "), key: `topicgate_${n}`, helps: m.answer_helps };
   }
   return { text: state.own, key: null, helps: null };
 }
@@ -666,28 +670,30 @@ function renderConsole() {
     b.setAttribute("aria-checked", String(b.dataset.mode === state.mode));
     if (b.dataset.mode === "own") b.disabled = !live;
   });
-  $("w").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.w === state.w)));
+  $("ex").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(+b.dataset.ex === state.ex)));
   $("lead").textContent = LEAD[state.mode];
-  $("knob").hidden = state.mode !== "tg";
+  $("knob").hidden = state.mode === "own";
   $("own-text").hidden = state.mode !== "own";
   $("message").hidden = state.mode === "own";
-  $("reset").hidden = !(state.mode === "kq" && state.blacked.size);
+  $("reset").hidden = !(state.mode === "kq" && blacked().size);
 
   if (state.mode === "tg") {
+    const tg = example().topicgate;
     const chip = document.createElement("b");
     chip.className = "topic";
-    chip.textContent = CASE.topicgate[state.w].topic;
+    chip.textContent = tg.topic;
     $("lead").append(" ", chip);
-    $("message").textContent = CASE.topicgate[state.w].questions.join(" ");
-    $("hint").textContent = "The writer of this question never sees the record. Fewer words per topic hide the patient among more people.";
+    $("message").textContent = tg.questions.join(" ");
+    $("hint").textContent = "The writer of this question never sees the record. Switch to KQ-SFT to see the same question written from the record.";
   } else if (state.mode === "kq") {
-    $("message").replaceChildren(...kqWords.flatMap((w, i) => {
+    const { words, key } = kq[state.ex];
+    $("message").replaceChildren(...words.flatMap((w, i) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = keyWord[i] ? "tile key" : "tile";
+      b.className = key[i] ? "tile key" : "tile";
       b.textContent = w;
       b.disabled = !live;
-      b.setAttribute("aria-pressed", String(state.blacked.has(i)));
+      b.setAttribute("aria-pressed", String(blacked().has(i)));
       b.addEventListener("click", () => toggleWord(i, b));
       return i ? [" ", b] : [b];
     }));
@@ -702,9 +708,9 @@ function renderConsole() {
 }
 
 function toggleWord(i, button) {
-  if (state.blacked.has(i)) state.blacked.delete(i); else state.blacked.add(i);
-  button.setAttribute("aria-pressed", String(state.blacked.has(i)));
-  $("reset").hidden = !state.blacked.size;
+  if (blacked().has(i)) blacked().delete(i); else blacked().add(i);
+  button.setAttribute("aria-pressed", String(blacked().has(i)));
+  $("reset").hidden = !blacked().size;
   if (state.sent) update();
 }
 
@@ -720,14 +726,14 @@ function setMode(mode) {
 }
 
 $("mode").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
-$("w").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-  state.w = b.dataset.w;
+$("ex").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+  state.ex = +b.dataset.ex;
   renderConsole();
   if (state.sent) send(true);
 }));
 $("send").addEventListener("click", () => send());
 $("reset").addEventListener("click", () => {
-  state.blacked.clear();
+  blacked().clear();
   renderConsole();
   if (state.sent) update();
 });
